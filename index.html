@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>개인정보 보호 특수요원 훈련소</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0f; --surface:#13131f; --surface2:#1c1c2e;
+    --border:rgba(255,255,255,0.07); --text:#e8e8f0; --muted:#6b6b8a;
+    --cyan:#00f5d4; --red:#ff3e6c; --amber:#ffbe0b; --green:#22d3a5; --blue:#60a5fa;
+    --cyan-dim:rgba(0,245,212,0.12); --red-dim:rgba(255,62,108,0.12);
+    --amber-dim:rgba(255,190,11,0.12); --green-dim:rgba(34,211,165,0.12);
+    --purple:#a78bfa; --purple-dim:rgba(167,139,250,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,245,212,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,212,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+  .hud{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,15,0.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;}
+  .hud-logo{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:0.2em;color:var(--cyan);text-transform:uppercase;}
+  .hud-logo span{color:var(--muted);}
+  .hud-right{display:flex;align-items:center;gap:20px;}
+  .hud-stat-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;}
+  .hud-stat-val{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--cyan);}
+  .prog-track{display:flex;gap:4px;align-items:center;}
+  .pnode{width:8px;height:8px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);transition:all .4s;}
+  .pnode.done{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 8px var(--cyan);}
+  .pnode.active{background:var(--amber);border-color:var(--amber);box-shadow:0 0 8px var(--amber);}
+  .pline{width:12px;height:1px;background:var(--border);transition:background .4s;}
+  .pline.done{background:var(--cyan);}
+
+  .main{position:relative;z-index:1;padding:80px 20px 120px;max-width:720px;margin:0 auto;}
+  .screen{display:none;animation:slideUp .5s cubic-bezier(.16,1,.3,1) both;}
+  .screen.active{display:block;}
+  @keyframes slideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+  .stage-label{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+  .stage-label.cyan{color:var(--cyan)}.stage-label.amber{color:var(--amber)}.stage-label.red{color:var(--red)}.stage-label.green{color:var(--green)}.stage-label.blue{color:var(--blue)}.stage-label.purple{color:var(--purple);}
+  .screen-title{font-family:'Black Han Sans',sans-serif;font-size:clamp(30px,8vw,48px);line-height:1;margin-bottom:10px;}
+  .screen-sub{color:var(--muted);font-size:14px;line-height:1.7;max-width:500px;}
+  .screen-sub b{color:var(--text);}
+  .stage-header{margin-bottom:24px;}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:18px;border-radius:12px;border:none;cursor:pointer;font-family:'Black Han Sans',sans-serif;font-size:17px;letter-spacing:.05em;transition:all .2s;text-transform:uppercase;}
+  .btn:active{transform:scale(.97);}
+  .btn-cyan{background:var(--cyan);color:#000;box-shadow:0 0 30px rgba(0,245,212,.25);}
+  .btn-amber{background:var(--amber);color:#000;box-shadow:0 0 30px rgba(255,190,11,.25);}
+  .btn-red{background:var(--red);color:#fff;box-shadow:0 0 30px rgba(255,62,108,.25);}
+  .btn-green{background:var(--green);color:#000;box-shadow:0 0 30px rgba(34,211,165,.25);}
+  .btn-blue{background:var(--blue);color:#000;box-shadow:0 0 30px rgba(96,165,250,.25);}
+  .btn-purple{background:var(--purple);color:#000;box-shadow:0 0 30px rgba(167,139,250,.25);}
+  .btn-disabled{background:var(--surface2);color:var(--muted);cursor:not-allowed;border:1px solid var(--border);}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-ghost:hover{border-color:rgba(255,255,255,.2);}
+  .btn-sm{width:auto;padding:10px 20px;font-size:13px;border-radius:8px;}
+
+  .feedback{background:var(--surface2);border-left:3px solid var(--cyan);border-radius:0 10px 10px 0;padding:12px 16px;font-size:13px;color:var(--muted);margin:16px 0;display:none;line-height:1.6;}
+  .feedback.show{display:block;}.feedback.good{border-color:var(--green);}.feedback.bad{border-color:var(--red);}
+  .tip{background:var(--amber-dim);border:1px solid rgba(255,190,11,.3);border-radius:10px;padding:12px 16px;font-size:12px;color:#c8900a;margin-top:12px;line-height:1.6;}
+  .tip::before{content:'💡 ';}
+
+  /* INTRO */
+  .intro-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;background:var(--cyan-dim);border:1px solid rgba(0,245,212,.3);border-radius:100px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;margin-bottom:24px;}
+  .intro-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .intro-title{font-family:'Black Han Sans',sans-serif;font-size:clamp(38px,11vw,68px);line-height:.95;margin-bottom:20px;}
+  .intro-title .accent{color:var(--cyan);}
+  .intro-mission{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--cyan);border-radius:0 12px 12px 0;padding:16px 20px;margin:28px 0;}
+  .intro-mission-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--cyan);letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px;}
+  .intro-mission-text{font-size:13px;color:var(--muted);line-height:1.7;}
+  .stages-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0;}
+  .stage-chip{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center;font-size:11px;color:var(--muted);}
+  .stage-chip-icon{font-size:18px;margin-bottom:4px;}
+  .stage-chip-num{font-family:'Space Mono',monospace;font-size:9px;color:var(--cyan);display:block;margin-bottom:2px;}
+
+  /* VIDEO */
+  .video-row{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;display:flex;gap:16px;align-items:center;margin-bottom:10px;transition:border-color .3s;}
+  .video-row.done{border-color:rgba(0,245,212,.4);}
+  .video-thumb{width:120px;min-width:120px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;}
+  .video-thumb iframe{width:100%;height:100%;}
+  .video-info{flex:1;}
+  .video-title{font-weight:700;font-size:14px;margin-bottom:4px;}
+  .video-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:12px;}
+  .video-done-badge{display:none;align-items:center;gap:6px;font-family:'Space Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:.1em;}
+  .video-row.done .video-done-badge{display:flex;}
+
+  /* QUIZ */
+  .quiz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .quiz-item{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:all .2s;position:relative;}
+  .quiz-item:hover{border-color:rgba(255,255,255,.15);background:var(--surface2);}
+  .quiz-item.selected-danger{border-color:var(--red);background:var(--red-dim);}
+  .quiz-item.wrong-selected{border-color:var(--red);background:var(--red-dim);animation:shake .4s;}
+  .quiz-item.correct-reveal{border-color:var(--cyan);background:var(--cyan-dim);}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .quiz-tag{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;padding:3px 8px;border-radius:4px;display:inline-block;margin-bottom:8px;}
+  .tag-danger{background:var(--red-dim);color:var(--red);}
+  .tag-safe{background:var(--green-dim);color:var(--green);}
+  .tag-unknown{background:var(--surface2);color:var(--muted);}
+  .quiz-check{position:absolute;top:12px;right:12px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;opacity:0;transform:scale(0);transition:all .2s;}
+  .quiz-item.selected-danger .quiz-check{opacity:1;transform:scale(1);background:var(--red);color:#fff;}
+  .quiz-text{font-size:12px;line-height:1.6;color:var(--muted);}
+
+  /* SVG SCENE */
+  .scene-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:#1a1a2e;user-select:none;}
+  .scene-svg{width:100%;display:block;}
+  .hs-ring{fill:rgba(0,0,0,0);stroke:rgba(255,190,11,.75);stroke-width:2.5;stroke-dasharray:7 4;cursor:pointer;transition:all .3s;pointer-events: all;}
+  .hs-ring:hover{stroke:var(--amber);filter:drop-shadow(0 0 6px var(--amber));}
+  .hs-ring.found{stroke:var(--red);stroke-dasharray:none;fill:rgba(255,62,108,.22);filter:drop-shadow(0 0 10px var(--red));animation:none !important;}
+  @keyframes dashMove{to{stroke-dashoffset:-22}}
+  .hs-ring:not(.found){animation:dashMove 1.5s linear infinite;}
+
+  /* Trace modal */
+  .trace-modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s;}
+  .trace-modal.hidden{display:none;}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .trace-modal-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;max-width:400px;width:100%;animation:slideUp .3s cubic-bezier(.16,1,.3,1);}
+  .trace-eyebrow{font-family:'Space Mono',monospace;font-size:9px;color:var(--red);letter-spacing:.2em;text-transform:uppercase;margin-bottom:6px;}
+  .trace-title{font-family:'Black Han Sans',sans-serif;font-size:22px;margin-bottom:6px;}
+  .trace-sub{font-size:12px;color:var(--muted);margin-bottom:20px;line-height:1.7;}
+  .trace-opt{width:100%;padding:14px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:13px;text-align:left;cursor:pointer;transition:all .2s;margin-bottom:8px;display:block;line-height:1.5;font-family:inherit;}
+  .trace-opt:hover{border-color:rgba(255,255,255,.2);background:#222240;}
+  .trace-opt.correct{border-color:var(--cyan);background:var(--cyan-dim);color:var(--cyan);}
+  .trace-opt.wrong{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+
+  /* SNS PROFILE */
+  .profile-card{background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--border);}
+  .profile-cover{height:80px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);}
+  .profile-body{padding:0 18px 18px;}
+  .profile-avatar{width:60px;height:60px;border-radius:50%;background:#e2e8f0;border:3px solid #fff;margin-top:-30px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:8px;}
+  .profile-name-row{font-weight:700;font-size:16px;color:#1a202c;margin-bottom:2px;}
+  .profile-handle{font-size:12px;color:#718096;margin-bottom:8px;}
+  .profile-row{display:flex;align-items:center;gap:6px;font-size:13px;color:#4a5568;margin-bottom:5px;}
+  .profile-row .icon{font-size:14px;}
+  .d-item{
+    display:inline-flex;align-items:center;gap:4px;
+    background:rgba(220,38,38,.1);border:1.5px dashed rgba(220,38,38,.5);
+    border-radius:5px;padding:1px 7px;cursor:pointer;transition:all .2s;
+    color:#c0392b;font-size:13px;
+  }
+  .d-item:hover{background:rgba(220,38,38,.2);border-color:#e63946;}
+  .d-item.cleared{background:rgba(34,211,165,.1);border:1.5px solid rgba(34,211,165,.5);color:#0f9470;cursor:default;text-decoration:line-through;opacity:.6;}
+  .profile-post-box{background:#f7f8fc;border-radius:10px;padding:12px;margin-top:10px;font-size:13px;color:#2d3748;line-height:1.7;border:1px solid #e2e8f0;}
+  .d-inline{display:inline;background:rgba(220,38,38,.1);border-bottom:2px solid rgba(220,38,38,.5);cursor:pointer;border-radius:3px;padding:0 2px;transition:all .2s;color:#c0392b;}
+  .d-inline:hover{background:rgba(220,38,38,.22);}
+  .d-inline.cleared{background:rgba(34,211,165,.1);border-bottom-color:#22d3a5;color:#0f9470;text-decoration:line-through;cursor:default;}
+  .profile-hint{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;}
+
+  /* SMS */
+  .sms-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:12px;transition:all .4s;}
+  .sms-card.resolved{opacity:.42;transform:scale(.98);}
+  .sms-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .sms-tag{font-family:'Space Mono',monospace;font-size:9px;font-weight:700;padding:3px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:.1em;}
+  .sms-tag-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,62,108,.3);}
+  .sms-tag-official{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,211,165,.3);}
+  .sms-sender{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .sms-body{font-size:14px;line-height:1.7;color:var(--text);background:var(--surface2);border-radius:12px;padding:14px 16px;margin-bottom:14px;}
+  .sms-link{color:#60a5fa;text-decoration:underline;}
+  .sms-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .sms-btn{padding:14px;border-radius:12px;border:none;cursor:pointer;font-weight:700;font-size:13px;transition:all .2s;font-family:inherit;}
+  .sms-btn-block{background:rgba(255,62,108,.15);color:var(--red);border:1px solid rgba(255,62,108,.3);}
+  .sms-btn-block:hover{background:rgba(255,62,108,.25);}
+  .sms-btn-open{background:rgba(34,211,165,.15);color:var(--green);border:1px solid rgba(34,211,165,.3);}
+  .sms-btn-open:hover{background:rgba(34,211,165,.25);}
+
+  /* CHECKLIST */
+  .check-row{display:flex;align-items:center;gap:14px;background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:18px 20px;cursor:pointer;transition:all .2s;margin-bottom:10px;}
+  .check-row:hover{border-color:rgba(34,211,165,.3);}
+  .check-row.checked{border-color:var(--green);background:var(--green-dim);}
+  .check-box{width:24px;min-width:24px;height:24px;border:2px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .2s;}
+  .check-row.checked .check-box{background:var(--green);border-color:var(--green);color:#000;}
+  .check-icon{font-size:20px;}
+  .check-label{font-weight:700;font-size:14px;}
+  .check-desc{font-size:12px;color:var(--muted);margin-top:2px;}
+
+  /* RESULT */
+  .result-screen{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:48px 32px;position:relative;overflow:hidden;}
+  .result-screen::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,245,212,.08) 0%,transparent 60%);pointer-events:none;}
+  .result-badge{display:inline-flex;align-items:center;justify-content:center;width:80px;height:80px;border-radius:50%;background:var(--cyan-dim);border:2px solid rgba(0,245,212,.4);font-size:36px;margin-bottom:20px;}
+  .result-title{font-family:'Black Han Sans',sans-serif;font-size:42px;color:var(--cyan);margin-bottom:8px;}
+  .result-sub{color:var(--muted);font-size:14px;margin-bottom:32px;line-height:1.7;}
+  .result-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:32px;}
+  .result-stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;}
+  .result-stat-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.15em;}
+  .result-stat-val{font-family:'Space Mono',monospace;font-size:28px;color:var(--cyan);font-weight:700;}
+
+  @keyframes scoreUp{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(-44px) scale(1.3);opacity:0}}
+  .score-popup{position:fixed;z-index:999;pointer-events:none;font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--cyan);animation:scoreUp 1s cubic-bezier(.16,1,.3,1) forwards;}
+
+  @media(max-width:500px){
+    .quiz-grid{grid-template-columns:1fr;}
+    .video-row{flex-direction:column;}
+    .video-thumb{width:100%;min-width:unset;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="hud">
+  <div class="hud-logo">PRIV<span>/</span>GUARD <span>// 요원 훈련소</span></div>
+  <div class="hud-right">
+    <div>
+      <div class="hud-stat-label">Score</div>
+      <div class="hud-stat-val" id="score-display">0000</div>
+    </div>
+    <div class="prog-track" id="prog-track"></div>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- SCREEN 0: INTRO -->
+<div class="screen active" id="screen-0">
+  <div style="text-align:center;padding:48px 0 28px;">
+    <div class="intro-badge"><div class="intro-badge-dot"></div>긴급 훈련 소집</div>
+    <div class="intro-title">개인정보<br><span class="accent">보호요원</span><br>훈련소</div>
+    <div class="screen-sub" style="margin:0 auto;text-align:center;">인터넷에 흩어진 <b>나의 조각들</b>이 어떻게 위협이 되는지 직접 체험하세요.</div>
+  </div>
+  <div class="intro-mission">
+    <div class="intro-mission-label">🔴 Mission Briefing</div>
+    <div class="intro-mission-text">사진 한 장, 프로필 한 줄이 모여 신원을 특정합니다. <b>6단계 훈련</b>을 완수해 보안 마스터 자격을 취득하십시오.</div>
+  </div>
+  <div class="stages-preview">
+    <div class="stage-chip"><div class="stage-chip-icon">📺</div><span class="stage-chip-num">01</span>정보 수집</div>
+    <div class="stage-chip"><div class="stage-chip-icon">🎯</div><span class="stage-chip-num">02</span>경로 탐지</div>
+    <div class="stage-chip"><div class="stage-chip-icon">🔍</div><span class="stage-chip-num">03</span>흔적 제거</div>
+    <div class="stage-chip"><div class="stage-chip-icon">👤</div><span class="stage-chip-num">04</span>SNS 점검</div>
+    <div class="stage-chip"><div class="stage-chip-icon">📱</div><span class="stage-chip-num">05</span>스미싱 방어</div>
+    <div class="stage-chip"><div class="stage-chip-icon">🔒</div><span class="stage-chip-num">06</span>요새화</div>
+  </div>
+  <button class="btn btn-cyan" onclick="goScreen(1)">▶ 훈련 시작</button>
+</div>
+
+<!-- SCREEN 1: VIDEO -->
+<div class="screen" id="screen-1">
+  <div class="stage-header">
+    <div class="stage-label cyan">Stage 01 // Intelligence Briefing</div>
+    <div class="screen-title">정보 수집</div>
+    <div class="screen-sub">3개 영상을 확인 후 <b>체크</b>하면 다음 단계로 이동합니다.</div>
+  </div>
+  <div class="video-row" id="vrow-1">
+    <div class="video-thumb"><iframe src="https://www.youtube.com/embed/kMC7KJQm3LU" frameborder="0" allowfullscreen loading="lazy"></iframe></div>
+    <div class="video-info">
+      <div class="video-title">개인정보란 무엇인가?</div>
+      <div class="video-desc">우리가 인식하지 못하는 사이 노출되는 정보의 범위와 종류</div>
+      <button class="btn btn-sm btn-ghost" id="vbtn-1" onclick="markVideo(1)">확인 완료 ✓</button>
+      <div class="video-done-badge">✦ 분석 완료</div>
+    </div>
+  </div>
+  <div class="video-row" id="vrow-2">
+    <div class="video-thumb"><iframe src="https://www.youtube.com/embed/KcF-KqoahMk" frameborder="0" allowfullscreen loading="lazy"></iframe></div>
+    <div class="video-info">
+      <div class="video-title">유출 경로와 실제 피해</div>
+      <div class="video-desc">범죄자들이 개인정보를 탈취하고 악용하는 실제 방식</div>
+      <button class="btn btn-sm btn-ghost" id="vbtn-2" onclick="markVideo(2)">확인 완료 ✓</button>
+      <div class="video-done-badge">✦ 분석 완료</div>
+    </div>
+  </div>
+  <div class="video-row" id="vrow-3">
+    <div class="video-thumb"><iframe src="https://www.youtube.com/embed/mmwWmYhhAnU" frameborder="0" allowfullscreen loading="lazy"></iframe></div>
+    <div class="video-info">
+      <div class="video-title">스마트폰 보안 실전 수칙</div>
+      <div class="video-desc">기기를 안전하게 지키는 필수 보안 설정과 습관</div>
+      <button class="btn btn-sm btn-ghost" id="vbtn-3" onclick="markVideo(3)">확인 완료 ✓</button>
+      <div class="video-done-badge">✦ 분석 완료</div>
+    </div>
+  </div>
+  <div style="margin-top:20px;">
+    <div class="stage-label" style="text-align:center;margin-bottom:12px;">확인 완료: <span id="vid-count">0</span> / 3</div>
+    <button class="btn btn-disabled" id="btn-v-next" disabled onclick="goScreen(2)">다음 단계로</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: LEAK QUIZ -->
+<div class="screen" id="screen-2">
+  <div class="stage-header">
+    <div class="stage-label amber">Stage 02 // Leak Path Detection</div>
+    <div class="screen-title">유출 경로 탐지</div>
+    <div class="screen-sub">개인정보가 실제로 <b>유출되는 위험 상황</b>을 모두 선택하세요. 안전한 상황도 섞여 있습니다.</div>
+  </div>
+  <div class="quiz-grid" id="leak-grid">
+    <div class="quiz-item" data-type="danger" onclick="selectLeak(this)">
+      <div class="quiz-tag tag-unknown">MARKETPLACE</div><div class="quiz-check">✓</div>
+      <div class="quiz-text">중고거래 사진 배경에 우리 집 주소가 찍힌 택배 박스가 보인다</div>
+    </div>
+    <div class="quiz-item" data-type="danger" onclick="selectLeak(this)">
+      <div class="quiz-tag tag-unknown">FREE SITE</div><div class="quiz-check">✓</div>
+      <div class="quiz-text">무료 웹툰 사이트가 "회원 가입하면 더 볼 수 있다"며 전화번호 입력을 요구</div>
+    </div>
+    <div class="quiz-item" data-type="safe" onclick="selectLeak(this)">
+      <div class="quiz-tag tag-unknown">BANK AUTH</div><div class="quiz-check">✓</div>
+      <div class="quiz-text">공식 은행 앱에서 본인 인증을 위해 SMS 인증번호 6자리를 입력</div>
+    </div>
+    <div class="quiz-item" data-type="danger" onclick="selectLeak(this)">
+      <div class="quiz-tag tag-unknown">GIFT EVENT</div><div class="quiz-check">✓</div>
+      <div class="quiz-text">경품 응모를 위해 주민번호 뒷자리와 집 주소를 요구하는 SNS 이벤트</div>
+    </div>
+    <div class="quiz-item" data-type="safe" onclick="selectLeak(this)">
+      <div class="quiz-tag tag-unknown">OFFICIAL APP</div><div class="quiz-check">✓</div>
+      <div class="quiz-text">구글 플레이스토어 공식 앱 페이지에서 인기 게임을 다운로드</div>
+    </div>
+    <div class="quiz-item" data-type="danger" onclick="selectLeak(this)">
+      <div class="quiz-tag tag-unknown">PUBLIC SNS</div><div class="quiz-check">✓</div>
+      <div class="quiz-text">SNS 프로필에 실명, 학교, 생년월일이 모두 공개 설정으로 적혀 있다</div>
+    </div>
+  </div>
+  <div id="leak-feedback" class="feedback"></div>
+  <div style="margin-top:16px;">
+    <div class="stage-label" style="text-align:center;margin-bottom:12px;">선택: <span id="leak-count">0</span>개</div>
+    <button class="btn btn-disabled" id="btn-leak-check" disabled onclick="checkLeak()">선택 완료 — 판정받기</button>
+  </div>
+</div>
+
+<!-- SCREEN 3: DIGITAL TRACES — SVG 카페 장면 -->
+<div class="screen" id="screen-3">
+  <div class="stage-header">
+    <div class="stage-label red">Stage 03 // Digital Traces</div>
+    <div class="screen-title">흔적 제거</div>
+    <div class="screen-sub">카페에서 찍어 SNS에 올린 사진입니다. <b>점선 박스</b>를 눌러 숨겨진 개인정보 흔적 <b>3곳</b>을 탐지하세요.</div>
+  </div>
+
+  <div class="scene-wrap">
+    <!--
+      장면 설명:
+      - 창문 밖: "경남 합천 가회면" 간판 → 거주 지역 특정
+      - 테이블: 카드 정보가 찍힌 영수증 → 금융 정보 노출
+      - 책상 위 노트북: SNS 프로필 화면 (실명+주소+전화번호) → 신원 완전 노출
+    -->
+    <svg class="scene-svg" viewBox="0 0 700 430" xmlns="http://www.w3.org/2000/svg">
+      <!-- ── 배경 ── -->
+      <rect width="700" height="430" fill="#12121e"/>
+
+      <!-- 벽 -->
+      <rect x="0" y="0" width="700" height="265" fill="#0e0e1c"/>
+      <!-- 바닥 -->
+      <rect x="0" y="265" width="700" height="165" fill="#15152a"/>
+      <line x1="0" y1="265" x2="700" y2="265" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+      <!-- 바닥 타일 -->
+      <line x1="0" y1="300" x2="700" y2="300" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <line x1="0" y1="335" x2="700" y2="335" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <line x1="0" y1="370" x2="700" y2="370" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <line x1="175" y1="265" x2="175" y2="430" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <line x1="350" y1="265" x2="350" y2="430" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+      <line x1="525" y1="265" x2="525" y2="430" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+
+      <!-- ── 창문 (왼쪽 벽) ── -->
+      <!-- 창틀 -->
+      <rect x="30" y="25" width="200" height="215" rx="4" fill="#0a1525" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+      <!-- 창틀 분할 -->
+      <line x1="130" y1="25" x2="130" y2="240" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>
+      <line x1="30" y1="130" x2="230" y2="130" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>
+      <!-- 하늘 -->
+      <rect x="32" y="27" width="96" height="101" fill="#1a3055"/>
+      <rect x="132" y="27" width="96" height="101" fill="#1a3055"/>
+      <rect x="32" y="132" width="96" height="106" fill="#142640"/>
+      <rect x="132" y="132" width="96" height="106" fill="#142640"/>
+      <!-- 구름 -->
+      <ellipse cx="70" cy="55" rx="22" ry="12" fill="rgba(255,255,255,0.08)"/>
+      <ellipse cx="88" cy="50" rx="16" ry="10" fill="rgba(255,255,255,0.06)"/>
+      <!-- 건물들 -->
+      <rect x="36" y="75" width="28" height="55" fill="#0a1a30"/>
+      <rect x="68" y="62" width="22" height="68" fill="#0d2040"/>
+      <rect x="94" y="80" width="18" height="48" fill="#0a1a30"/>
+      <rect x="136" y="68" width="25" height="62" fill="#0a1a30"/>
+      <rect x="164" y="55" width="20" height="75" fill="#0d2040"/>
+      <rect x="188" y="72" width="36" height="58" fill="#0a1a30"/>
+      <!-- 건물 창문들 -->
+      <rect x="40" y="80" width="5" height="5" fill="rgba(255,220,100,0.3)"/>
+      <rect x="48" y="80" width="5" height="5" fill="rgba(255,220,100,0.2)"/>
+      <rect x="40" y="90" width="5" height="5" fill="rgba(255,220,100,0.15)"/>
+      <rect x="72" y="68" width="5" height="5" fill="rgba(255,220,100,0.3)"/>
+      <rect x="80" y="68" width="5" height="5" fill="rgba(255,220,100,0.1)"/>
+      <!-- 가게 간판 (창문 밖 1층) -->
+      <rect x="136" y="118" width="86" height="16" rx="2" fill="#c0392b"/>
+      <text x="179" y="129" font-size="8" fill="#fff" font-family="'Noto Sans KR',sans-serif" font-weight="700" text-anchor="middle">가회면 아나파 치과</text>
+      <!-- 간판 아래 작은 주소 -->
+      <rect x="140" y="136" width="78" height="10" rx="1" fill="#1a2a40"/>
+      <text x="179" y="143" font-size="6" fill="rgba(255,255,255,0.5)" font-family="monospace" text-anchor="middle">경남 합천군 가회면 황매산로 62</text>
+
+      <!-- ✅ HOTSPOT 0: 창문 밖 간판 -->
+      <rect id="hs0" class="hs-ring" x="32" y="112" width="194" height="78" rx="4" onclick="openTrace(0)"/>
+      <text x="80" y="105" font-size="9" fill="rgba(255,190,11,0.9)" font-family="monospace" text-anchor="middle">▼ 스캔</text>
+
+      <!-- ── 조명 ── -->
+      <line x1="280" y1="0" x2="280" y2="50" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+      <ellipse cx="280" cy="57" rx="16" ry="9" fill="#2a2a18" stroke="rgba(255,210,0,0.3)" stroke-width="1"/>
+      <ellipse cx="280" cy="60" rx="11" ry="5" fill="rgba(255,235,120,0.14)"/>
+      <!-- 조명 빛 -->
+      <ellipse cx="280" cy="200" rx="120" ry="80" fill="rgba(255,235,120,0.03)"/>
+
+      <line x1="500" y1="0" x2="500" y2="40" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+      <ellipse cx="500" cy="47" rx="16" ry="9" fill="#2a2a18" stroke="rgba(255,210,0,0.3)" stroke-width="1"/>
+      <ellipse cx="500" cy="50" rx="11" ry="5" fill="rgba(255,235,120,0.14)"/>
+
+      <!-- ── 메뉴판 (오른쪽 벽) ── -->
+      <rect x="570" y="20" width="118" height="185" rx="6" fill="#111120" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+      <text x="629" y="42" font-size="10" fill="rgba(255,255,255,0.45)" font-family="'Noto Sans KR',sans-serif" font-weight="700" text-anchor="middle">☕ MENU</text>
+      <line x1="574" y1="48" x2="684" y2="48" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+      <text x="629" y="63" font-size="8" fill="rgba(255,255,255,0.28)" text-anchor="middle">아메리카노 4,000원</text>
+      <text x="629" y="76" font-size="8" fill="rgba(255,255,255,0.28)" text-anchor="middle">카페라떼 4,500원</text>
+      <text x="629" y="89" font-size="8" fill="rgba(255,255,255,0.28)" text-anchor="middle">바닐라라떼 5,000원</text>
+      <text x="629" y="102" font-size="8" fill="rgba(255,255,255,0.28)" text-anchor="middle">케이크 6,500원</text>
+      <text x="629" y="115" font-size="8" fill="rgba(255,255,255,0.28)" text-anchor="middle">마카롱 2,500원</text>
+
+      <!-- ── 테이블 ── -->
+      <ellipse cx="330" cy="355" rx="210" ry="60" fill="#2e2018"/>
+      <ellipse cx="330" cy="352" rx="208" ry="57" fill="#3d2c1e" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+      <!-- 테이블 다리 -->
+      <rect x="286" y="382" width="14" height="46" rx="4" fill="#2a1e10"/>
+      <rect x="350" y="382" width="14" height="46" rx="4" fill="#2a1e10"/>
+
+      <!-- ── 커피잔 (테이블 왼쪽) ── -->
+      <!-- 컵 받침 -->
+      <ellipse cx="190" cy="352" rx="35" ry="9" fill="#d4c5a9" stroke="#b8a88a" stroke-width="1"/>
+      <!-- 컵 몸통 -->
+      <rect x="162" y="310" width="56" height="42" rx="6" fill="#f0e8dc" stroke="#d4b89a" stroke-width="1"/>
+      <!-- 컵 윗면 -->
+      <ellipse cx="190" cy="310" rx="28" ry="8" fill="#e0d4c0"/>
+      <!-- 커피 표면 -->
+      <ellipse cx="190" cy="310" rx="22" ry="6" fill="#5c3317"/>
+      <!-- 라떼아트 (단순화) -->
+      <ellipse cx="190" cy="308" rx="8" ry="5" fill="rgba(255,245,220,0.25)"/>
+      <!-- 손잡이 -->
+      <path d="M218 320 Q230 320 230 332 Q230 344 218 344" stroke="#d4b89a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- 스팀 -->
+      <path d="M180 303 Q176 293 180 284" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M190 301 Q186 290 190 281" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M200 303 Q196 293 200 284" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+
+      <!-- ── 영수증 (테이블 중앙) ── -->
+      <rect x="278" y="295" width="78" height="108" rx="3" fill="#fefcfa" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>
+      <!-- 영수증 찢긴 윗부분 -->
+      <path d="M278 295 Q285 291 292 295 Q299 291 306 295 Q313 291 320 295 Q327 291 334 295 Q341 291 348 295 Q355 291 356 295" fill="none" stroke="rgba(0,0,0,0.05)" stroke-width="1"/>
+      <!-- 영수증 내용 -->
+      <text x="317" y="312" font-size="7.5" fill="#333" text-anchor="middle" font-weight="bold" font-family="'Noto Sans KR',sans-serif">영 수 증</text>
+      <line x1="282" y1="316" x2="352" y2="316" stroke="#ddd" stroke-width="0.8"/>
+      <text x="284" y="327" font-size="6.5" fill="#555" font-family="monospace">아메리카노</text>
+      <text x="350" y="327" font-size="6.5" fill="#555" font-family="monospace" text-anchor="end">4,000</text>
+      <text x="284" y="338" font-size="6.5" fill="#555" font-family="monospace">케이크</text>
+      <text x="350" y="338" font-size="6.5" fill="#555" font-family="monospace" text-anchor="end">6,500</text>
+      <line x1="282" y1="342" x2="352" y2="342" stroke="#ddd" stroke-width="0.8"/>
+      <text x="284" y="353" font-size="6.5" fill="#333" font-family="monospace" font-weight="bold">합 계</text>
+      <text x="350" y="353" font-size="6.5" fill="#333" font-family="monospace" font-weight="bold" text-anchor="end">10,500</text>
+      <!-- 카드 정보 (빨간색으로 위험 강조) -->
+      <rect x="281" y="358" width="73" height="22" rx="2" fill="rgba(220,38,38,0.06)"/>
+      <text x="284" y="368" font-size="6" fill="#c0392b" font-family="monospace" font-weight="bold">KB카드 **** **** 3847</text>
+      <text x="284" y="377" font-size="5.5" fill="#999" font-family="monospace">2025.04.14  14:32:05</text>
+      <text x="317" y="395" font-size="5.5" fill="#bbb" text-anchor="middle" font-family="monospace">감사합니다</text>
+
+      <!-- ✅ HOTSPOT 1: 영수증 -->
+      <rect id="hs1" class="hs-ring" x="274" y="290" width="86" height="116" rx="4" onclick="openTrace(1)"/>
+      <text x="360" y="285" font-size="9" fill="rgba(255,190,11,0.9)" font-family="monospace">▼ 스캔</text>
+
+      <!-- ── 노트북 (테이블 오른쪽) ── -->
+      <!-- 화면 -->
+      <rect x="395" y="258" width="145" height="95" rx="5" fill="#1a1a2e" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+      <!-- 화면 내용 -->
+      <rect x="398" y="261" width="139" height="89" rx="3" fill="#0e0e1e"/>
+      <!-- 브라우저 탭바 -->
+      <rect x="398" y="261" width="139" height="14" rx="3" fill="#16162a"/>
+      <!-- 브라우저 버튼 -->
+      <circle cx="405" cy="268" r="2.5" fill="#ff5f57"/>
+      <circle cx="413" cy="268" r="2.5" fill="#ffbd2e"/>
+      <circle cx="421" cy="268" r="2.5" fill="#28ca41"/>
+      <!-- URL바 -->
+      <rect x="428" y="263" width="102" height="9" rx="2" fill="#20203a"/>
+      <text x="479" y="270" font-size="5" fill="rgba(255,255,255,0.35)" text-anchor="middle" font-family="monospace">instagram.com/kim_minjun97</text>
+      <!-- SNS 프로필 화면 -->
+      <!-- 커버 배경 -->
+      <rect x="398" y="275" width="139" height="30" fill="#3730a3"/>
+      <!-- 아바타 -->
+      <circle cx="418" cy="295" r="14" fill="#e2e8f0" stroke="#fff" stroke-width="2"/>
+      <text x="418" y="300" font-size="10" fill="#4a5568" text-anchor="middle">🧑</text>
+      <!-- 프로필 정보 -->
+      <text x="440" y="285" font-size="7" fill="#fff" font-weight="bold" font-family="'Noto Sans KR',sans-serif">홍길동</text>
+      <text x="440" y="294" font-size="6" fill="rgba(255,255,255,0.6)" font-family="monospace">@kim_minjun97</text>
+      <!-- 아이콘과 텍스트 -->
+      <text x="402" y="314" font-size="6" fill="rgba(255,255,255,0.8)" font-family="'Noto Sans KR',sans-serif">📍 경남 합천군 가회면 501</text>
+      <text x="402" y="323" font-size="6" fill="rgba(255,255,255,0.8)" font-family="'Noto Sans KR',sans-serif">📞 010-1234 -1234</text>
+      <text x="402" y="332" font-size="6" fill="rgba(255,255,255,0.6)" font-family="'Noto Sans KR',sans-serif">🎂 2011.08.15생 · 가회중 3학년 1반 </text>
+      <text x="402" y="341" font-size="5.5" fill="rgba(255,255,255,0.4)" font-family="'Noto Sans KR',sans-serif">게시물 284  팔로워 1,204  팔로잉 387</text>
+
+      <!-- 노트북 받침 -->
+      <rect x="383" y="352" width="169" height="7" rx="3" fill="#14142a" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <rect x="430" y="359" width="58" height="4" rx="1" fill="#0e0e1e"/>
+      <!-- 노트북 힌지 그림자 -->
+      <rect x="395" y="349" width="145" height="5" rx="2" fill="#10101e"/>
+
+      <!-- ✅ HOTSPOT 2: 노트북 화면 -->
+      <rect id="hs2" class="hs-ring" x="396" y="256" width="149" height="98" rx="5" onclick="openTrace(2)"/>
+      <text x="550" y="250" font-size="9" fill="rgba(255,190,11,0.9)" font-family="monospace">▼ 스캔</text>
+
+      <!-- ── 장식 소품 ── -->
+      <!-- 작은 화분 -->
+      <rect x="540" y="215" width="28" height="46" rx="3" fill="#1a2a18" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="554" cy="215" rx="22" ry="8" fill="#243a22"/>
+      <path d="M554 195 Q540 180 530 165" stroke="#2d5a27" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M554 195 Q568 175 572 158" stroke="#2d5a27" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M554 205 Q548 190 542 180" stroke="#2d5a27" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="525" cy="162" rx="12" ry="8" fill="#3a7a32" transform="rotate(-15,525,162)"/>
+      <ellipse cx="574" cy="155" rx="11" ry="7" fill="#3a7a32" transform="rotate(10,574,155)"/>
+      <ellipse cx="540" cy="178" rx="9" ry="6" fill="#3a7a32" transform="rotate(-5,540,178)"/>
+
+      <!-- ── 안내 텍스트 ── -->
+      <rect x="0" y="406" width="700" height="24" fill="rgba(10,10,20,0.7)"/>
+      <text x="350" y="421" font-size="9" fill="rgba(255,190,11,0.7)" text-anchor="middle" font-family="monospace">⚠  점선 박스를 클릭하여 위험 흔적을 탐지하세요  ·  발견:  </text>
+      <text id="svg-tc" x="580" y="421" font-size="9" fill="rgba(0,245,212,0.9)" font-family="monospace">0 / 3</text>
+    </svg>
+  </div>
+
+  <div class="tip">SNS 사진을 올리기 전, 배경에 어떤 정보가 담겨 있는지 반드시 확인하세요!</div>
+  <div style="margin-top:16px;">
+    <button class="btn btn-disabled" id="btn-trace-next" disabled onclick="goScreen(4)">다음 단계로</button>
+  </div>
+</div>
+
+<!-- SCREEN 4: SNS PROFILE AUDIT -->
+<div class="screen" id="screen-4">
+  <div class="stage-header">
+    <div class="stage-label purple">Stage 04 // SNS Profile Audit</div>
+    <div class="screen-title">SNS 프로필 점검</div>
+    <div class="screen-sub">아래는 공개 설정된 실제 SNS 프로필 화면입니다.<br><b style="color:#e63946;">빨간 밑줄 항목</b>을 탭해 위험한 개인정보를 삭제하세요. 총 <b>5곳</b>을 모두 찾아야 합니다.</div>
+  </div>
+
+  <div class="profile-card">
+    <div class="profile-cover"></div>
+    <div class="profile-body">
+      <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+        <div class="profile-avatar">🧑</div>
+        <div style="padding-bottom:4px;">
+          <div class="profile-name-row">
+            <span class="d-item" id="pd0" onclick="clearDanger(0)">김민준</span>
+          </div>
+          <div class="profile-handle">@kim_minjun97</div>
+        </div>
+      </div>
+      <div class="profile-row"><span class="icon">📍</span>
+        <span class="d-item" id="pd1" onclick="clearDanger(1)">서울 마포구 합정동 401-2</span>
+      </div>
+      <div class="profile-row"><span class="icon">🎂</span>
+        <span class="d-item" id="pd2" onclick="clearDanger(2)">1997년 8월 15일생</span>
+      </div>
+      <div class="profile-row"><span class="icon">🏫</span>
+        <span style="color:#4a5568;">한국대학교 경영학과 졸업</span>
+      </div>
+      <div class="profile-row"><span class="icon">📞</span>
+        <span class="d-item" id="pd3" onclick="clearDanger(3)">010-3847-2951</span>
+      </div>
+      <div class="profile-post-box">
+        <div style="font-size:11px;color:#a0aec0;margin-bottom:6px;font-family:'Space Mono',monospace;">최근 게시글</div>
+        오늘 <span class="d-inline" id="pd4" onclick="clearDanger(4)">강남구 테헤란로 회사 출근길</span>에 찍은 아침 풍경🌅 오후엔 홍대에서 친구 만날 예정!
+      </div>
+      <div class="profile-hint" id="p-hint">빨간 항목을 탭해 위험 정보를 삭제하세요 — <span id="p-count">0</span> / 5 삭제됨</div>
+    </div>
+  </div>
+
+  <div id="profile-fb" class="feedback" style="margin-top:14px;"></div>
+  <div class="tip">실명·주소·연락처·생년월일은 공개 프로필에 절대 올리지 마세요. 합쳐지면 신원 도용에 악용됩니다.</div>
+  <div style="margin-top:16px;">
+    <button class="btn btn-disabled" id="btn-profile-next" disabled onclick="goScreen(5)">다음 단계로</button>
+  </div>
+</div>
+
+<!-- SCREEN 5: SMISHING -->
+<div class="screen" id="screen-5">
+  <div class="stage-header">
+    <div class="stage-label blue">Stage 05 // Smishing Defense</div>
+    <div class="screen-title">스미싱 방어</div>
+    <div class="screen-sub">아래 메시지를 읽고 <b>차단</b> 또는 <b>확인</b>을 선택하세요.</div>
+  </div>
+  <div class="sms-card" id="sms-1">
+    <div class="sms-header"><span class="sms-tag sms-tag-danger">WEB 발신</span><span class="sms-sender">010-8282-????</span></div>
+    <div class="sms-body">"[알림] 고객님, 택배 주소 오류로 배송이 중단됐습니다.<br>아래 링크에서 주소를 재입력해 주세요.<br><span class="sms-link">→ m-track-delivery.co.kr/v92x</span>"</div>
+    <div class="sms-actions">
+      <button class="sms-btn sms-btn-block" onclick="checkSms(1,'block')">🚫 차단 및 삭제</button>
+      <button class="sms-btn sms-btn-open" onclick="checkSms(1,'open')">🔗 링크 열기</button>
+    </div>
+  </div>
+  <div class="sms-card" id="sms-2">
+    <div class="sms-header"><span class="sms-tag sms-tag-official">공식 알림</span><span class="sms-sender">국민은행</span></div>
+    <div class="sms-body">"[KB국민은행] 15:32 타 기기(iPhone)에서 로그인이 시도됐습니다. 본인이 아니라면 <b>공식 앱</b>을 실행해 로그아웃하세요."</div>
+    <div class="sms-actions">
+      <button class="sms-btn sms-btn-block" onclick="checkSms(2,'block')">🚫 스팸 신고</button>
+      <button class="sms-btn sms-btn-open" onclick="checkSms(2,'open')">✅ 앱 열어서 확인</button>
+    </div>
+  </div>
+  <div class="sms-card" id="sms-3">
+    <div class="sms-header"><span class="sms-tag sms-tag-danger">WEB 발신</span><span class="sms-sender">정부24-안내</span></div>
+    <div class="sms-body">"[정부] 미수령 보조금 38만원이 있습니다. 신청기간: ~오늘까지!<br><span class="sms-link">→ gov24-cash.xyz/claim</span>"</div>
+    <div class="sms-actions">
+      <button class="sms-btn sms-btn-block" onclick="checkSms(3,'block')">🚫 차단 및 삭제</button>
+      <button class="sms-btn sms-btn-open" onclick="checkSms(3,'open')">🔗 링크 열기</button>
+    </div>
+  </div>
+  <div id="sms-fb" class="feedback"></div>
+  <div style="margin-top:16px;">
+    <div class="stage-label" style="text-align:center;margin-bottom:12px;">처리: <span id="sms-count">0</span> / 3</div>
+    <button class="btn btn-disabled" id="btn-sms-next" disabled onclick="goScreen(6)">다음 단계로</button>
+  </div>
+</div>
+
+<!-- SCREEN 6: FORTIFICATION -->
+<div class="screen" id="screen-6">
+  <div class="stage-header">
+    <div class="stage-label green">Stage 06 // Final Fortification</div>
+    <div class="screen-title">기기 요새화</div>
+    <div class="screen-sub">스마트폰 보안 수칙을 <b>모두 체크</b>하세요.</div>
+  </div>
+  <div class="check-row" onclick="toggleCheck(this)">
+    <div class="check-box"></div><div class="check-icon">🔑</div>
+    <div><div class="check-label">복잡한 비밀번호 설정</div><div class="check-desc">숫자+문자+특수문자 조합, 생일·연속 숫자 금지</div></div>
+  </div>
+  <div class="check-row" onclick="toggleCheck(this)">
+    <div class="check-box"></div><div class="check-icon">🏪</div>
+    <div><div class="check-label">공식 앱 마켓만 이용</div><div class="check-desc">구글 플레이·앱스토어 외 APK 설치 금지</div></div>
+  </div>
+  <div class="check-row" onclick="toggleCheck(this)">
+    <div class="check-box"></div><div class="check-icon">🔏</div>
+    <div><div class="check-label">앱 권한 최소화</div><div class="check-desc">목적에 맞지 않는 권한은 거절하기</div></div>
+  </div>
+  <div class="check-row" onclick="toggleCheck(this)">
+    <div class="check-box"></div><div class="check-icon">🚫</div>
+    <div><div class="check-label">기기에 중요 정보 저장 금지</div><div class="check-desc">비밀번호·통장 정보를 메모장에 저장하지 않기</div></div>
+  </div>
+  <div class="check-row" onclick="toggleCheck(this)">
+    <div class="check-box"></div><div class="check-icon">🔄</div>
+    <div><div class="check-label">정기적인 소프트웨어 업데이트</div><div class="check-desc">보안 패치가 포함된 업데이트는 즉시 설치</div></div>
+  </div>
+  <div style="margin-top:20px;">
+    <div class="stage-label" style="text-align:center;margin-bottom:12px;">체크: <span id="check-count">0</span> / 5</div>
+    <button class="btn btn-disabled" id="btn-check-next" disabled onclick="goScreen(7)">🏆 수료증 발급받기</button>
+  </div>
+</div>
+
+<!-- SCREEN 7: RESULT -->
+<div class="screen" id="screen-7">
+  <div class="result-screen">
+    <div class="result-badge">🏆</div>
+    <div class="result-title">훈련 완수!</div>
+    <div class="result-sub">귀하는 모든 위협 시뮬레이션을 통과하여<br><b>개인정보 보호 마스터</b>로 인증되었습니다.</div>
+    <div class="result-stats">
+      <div class="result-stat"><div class="result-stat-label">Final Score</div><div class="result-stat-val" id="final-score">0000</div></div>
+      <div class="result-stat"><div class="result-stat-label">Status</div><div class="result-stat-val" style="font-size:18px;color:var(--green);">CERTIFIED</div></div>
+    </div>
+    <div style="background:var(--surface2);border-radius:14px;padding:20px;text-align:left;margin-bottom:24px;">
+      <div class="stage-label" style="margin-bottom:10px;">📋 핵심 요약</div>
+      <div style="font-size:13px;color:var(--muted);line-height:2;">
+        ✦ 사진 배경 <b style="color:var(--text);">간판·영수증·화면</b>도 모두 개인정보입니다<br>
+        ✦ SNS 공개 프로필에 <b style="color:var(--text);">실명·주소·연락처</b>를 올리지 마세요<br>
+        ✦ 출처 불명 링크는 절대 클릭하지 마세요 (<b style="color:var(--text);">스미싱</b>)<br>
+        ✦ 앱 권한과 비밀번호를 주기적으로 <b style="color:var(--text);">점검</b>하세요
+      </div>
+    </div>
+    <button class="btn btn-cyan" onclick="location.reload()">다시 도전하기</button>
+  </div>
+</div>
+
+</main>
+
+<!-- Trace Modal -->
+<div class="trace-modal hidden" id="trace-modal">
+  <div class="trace-modal-box">
+    <div class="trace-eyebrow">⚠ 흔적 발견</div>
+    <div class="trace-title" id="tm-title"></div>
+    <div class="trace-sub" id="tm-sub"></div>
+    <div id="tm-opts"></div>
+    <button style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;margin-top:6px;font-family:inherit;" onclick="closeTrace()">닫기</button>
+  </div>
+</div>
+
+<script>
+let score=0, currentScreen=0, totalScreens=8;
+let videosDone=new Set(), leakSelected=[], tracesFound=0, currentTraceIdx=-1;
+let smsResolved=0, checksCount=0, profileRemoved=0;
+
+const traceData=[
+  {
+    title:'창문 밖 간판',
+    sub:'배경 건물에 "합정동 김민준 치과"와 주소가 선명히 보입니다. 이 사진으로 무엇을 알 수 있나요?',
+    opts:['거주 동네와 자주 방문하는 지역 — 위치 특정 가능','사진 촬영 시각과 날씨 정보','카메라 렌즈 화각 정보'],
+    correct:0,
+    explain:'간판·주소로 거주지와 생활 반경을 특정할 수 있습니다. 배경 건물도 개인정보입니다!'
+  },
+  {
+    title:'테이블 위 영수증',
+    sub:'영수증에 카드 뒷번호 "3847"과 정확한 결제 시각이 보입니다. 가장 큰 위협은?',
+    opts:['카드 번호 일부 + 결제 시각으로 금융 패턴과 행동 반경 파악 가능','음식 가격이 공개되는 문제','종이 낭비에 따른 환경 문제'],
+    correct:0,
+    explain:'카드 정보와 시각을 조합하면 금융 피싱 공격에 악용될 수 있습니다. 영수증은 꼭 파기하세요!'
+  },
+  {
+    title:'노트북 화면 속 프로필',
+    sub:'노트북에 SNS 프로필이 열려 있고 실명·주소·전화번호가 모두 공개 상태입니다. 왜 위험한가요?',
+    opts:['화면 밝기 설정이 눈에 해롭다','실명+상세주소+전화번호 동시 노출 — 신원 도용·스토킹 즉시 가능','배터리 소모가 빠르다'],
+    correct:1,
+    explain:'세 가지 정보가 한 화면에 노출되면 신원 도용·보이스피싱·스토킹에 즉시 악용됩니다!'
+  }
+];
+
+const profileInfo=[
+  {id:'pd0', label:'실명 노출', reason:'실명은 신원 특정의 시작입니다. 닉네임이나 이니셜을 사용하세요.'},
+  {id:'pd1', label:'상세 주소 노출', reason:'상세 주소 공개는 스토킹·침입 범죄로 이어질 수 있습니다.'},
+  {id:'pd2', label:'생년월일 노출', reason:'생년월일은 신분 도용·금융 사기의 핵심 정보입니다.'},
+  {id:'pd3', label:'전화번호 노출', reason:'전화번호 공개는 스미싱·보이스피싱의 직접적 원인입니다.'},
+  {id:'pd4', label:'직장 위치 노출', reason:'출퇴근 경로와 직장 위치가 특정되면 스토킹 위험이 높아집니다.'}
+];
+
+const smsAnswers={1:'block',2:'open',3:'block'};
+const smsExplains={
+  1:'출처 불명의 단축 URL은 전형적인 스미싱! 택배사 공식 앱에서 직접 확인하세요.',
+  2:'공식 은행 알림은 링크를 포함하지 않습니다. 앱을 직접 열어 확인하는 것이 정답!',
+  3:'정부 기관은 .xyz 도메인을 사용하지 않습니다. 보조금 미끼 스미싱입니다!'
+};
+
+function renderProgress(){
+  const t=document.getElementById('prog-track'); t.innerHTML='';
+  for(let i=0;i<totalScreens;i++){
+    if(i>0){const l=document.createElement('div');l.className='pline'+(i<=currentScreen?' done':'');t.appendChild(l);}
+    const n=document.createElement('div');
+    n.className='pnode'+(i<currentScreen?' done':i===currentScreen?' active':'');
+    t.appendChild(n);
+  }
+}
+
+function addScore(pts,ev){
+  score+=pts;
+  document.getElementById('score-display').textContent=score.toString().padStart(4,'0');
+  if(ev&&pts>0){
+    const p=document.createElement('div'); p.className='score-popup'; p.textContent='+'+pts;
+    p.style.left=(ev.clientX||window.innerWidth/2)+'px'; p.style.top=(ev.clientY||200)+'px';
+    document.body.appendChild(p); setTimeout(()=>p.remove(),1000);
+  }
+}
+
+function goScreen(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+n).classList.add('active');
+  currentScreen=n; renderProgress(); window.scrollTo(0,0);
+  if(n===7) document.getElementById('final-score').textContent=score.toString().padStart(4,'0');
+}
+
+// Stage 1
+function markVideo(id){
+  if(videosDone.has(id))return; videosDone.add(id);
+  document.getElementById('vrow-'+id).classList.add('done');
+  const b=document.getElementById('vbtn-'+id); b.disabled=true; b.textContent='완료 ✓';
+  document.getElementById('vid-count').textContent=videosDone.size; addScore(150);
+  if(videosDone.size>=3){const btn=document.getElementById('btn-v-next');btn.disabled=false;btn.className='btn btn-cyan';btn.textContent='▶ 다음 단계로';}
+}
+
+// Stage 2
+function selectLeak(el){
+  if(el.dataset.locked)return;
+  el.classList.toggle('selected-danger');
+  if(el.classList.contains('selected-danger'))leakSelected.push(el);
+  else leakSelected=leakSelected.filter(e=>e!==el);
+  document.getElementById('leak-count').textContent=leakSelected.length;
+  const b=document.getElementById('btn-leak-check');
+  if(leakSelected.length>0){b.disabled=false;b.className='btn btn-amber';}
+  else{b.disabled=true;b.className='btn btn-disabled';}
+}
+
+function checkLeak(){
+  const all=document.querySelectorAll('#leak-grid .quiz-item');
+  let correct=0,wrong=0;
+  all.forEach(i=>{i.dataset.locked='1';i.style.cursor='default';});
+  document.getElementById('btn-leak-check').disabled=true;
+  leakSelected.forEach(el=>{
+    if(el.dataset.type==='danger'){el.querySelector('.quiz-tag').className='quiz-tag tag-danger';el.querySelector('.quiz-tag').textContent='⚠ 위험';correct++;}
+    else{el.classList.remove('selected-danger');el.classList.add('wrong-selected');el.querySelector('.quiz-tag').className='quiz-tag tag-safe';el.querySelector('.quiz-tag').textContent='✓ 안전';wrong++;}
+  });
+  all.forEach(i=>{if(!leakSelected.includes(i)&&i.dataset.type==='danger'){i.classList.add('correct-reveal');i.querySelector('.quiz-tag').className='quiz-tag tag-danger';i.querySelector('.quiz-tag').textContent='⚠ 놓침';}});
+  const fb=document.getElementById('leak-feedback'); fb.classList.add('show');
+  if(wrong===0&&correct>=3){addScore(600);fb.className='feedback show good';fb.innerHTML='<b>완벽한 탐지!</b> 위험 상황 '+correct+'개를 정확히 찾아냈습니다. +600점';}
+  else{addScore(correct*150);fb.className='feedback show bad';fb.innerHTML='<b>'+correct+'개 정답, '+wrong+'개 오답.</b> 안전한 상황을 위험으로 혼동하지 않도록 주의! +'+(correct*150)+'점';}
+  setTimeout(()=>{const b=document.getElementById('btn-leak-check');b.disabled=false;b.className='btn btn-amber';b.textContent='▶ 다음 단계로';b.onclick=()=>goScreen(3);},1500);
+}
+
+// Stage 3
+function openTrace(idx){
+  const hs=document.getElementById('hs'+idx);
+  if(hs.classList.contains('found'))return;
+  currentTraceIdx=idx;
+  const d=traceData[idx];
+  document.getElementById('tm-title').textContent=d.title;
+  document.getElementById('tm-sub').textContent=d.sub;
+  const op=document.getElementById('tm-opts'); op.innerHTML='';
+  d.opts.forEach((o,i)=>{
+    const b=document.createElement('button'); b.className='trace-opt'; b.textContent=o;
+    b.onclick=()=>answerTrace(i,b,d); op.appendChild(b);
+  });
+  document.getElementById('trace-modal').classList.remove('hidden');
+}
+
+function answerTrace(i,btn,d){
+  document.querySelectorAll('.trace-opt').forEach(b=>b.onclick=null);
+  if(i===d.correct){
+    btn.classList.add('correct'); addScore(300); tracesFound++;
+    document.getElementById('hs'+currentTraceIdx).classList.add('found');
+    const tc=document.getElementById('svg-tc'); if(tc) tc.textContent=tracesFound+' / 3';
+    setTimeout(()=>{closeTrace();if(tracesFound>=3){const nb=document.getElementById('btn-trace-next');nb.disabled=false;nb.className='btn btn-red';nb.textContent='▶ 다음 단계로';}},900);
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.trace-opt')[d.correct].classList.add('correct');
+    addScore(-50); setTimeout(closeTrace,1600);
+  }
+}
+
+function closeTrace(){document.getElementById('trace-modal').classList.add('hidden');}
+
+// Stage 4
+function clearDanger(idx){
+  const info=profileInfo[idx];
+  const el=document.getElementById(info.id);
+  if(el.classList.contains('cleared'))return;
+  el.classList.add('cleared'); profileRemoved++; addScore(200);
+  document.getElementById('p-count').textContent=profileRemoved;
+  const fb=document.getElementById('profile-fb'); fb.classList.add('show','good');
+  fb.innerHTML='<b>✓ '+info.label+' 제거!</b> '+info.reason+' +200점';
+  if(profileRemoved>=5){
+    document.getElementById('p-hint').innerHTML='✅ 모든 위험 정보를 제거했습니다!';
+    const b=document.getElementById('btn-profile-next');b.disabled=false;b.className='btn btn-purple';b.textContent='▶ 다음 단계로';
+  }
+}
+
+// Stage 5
+function checkSms(id,action){
+  const card=document.getElementById('sms-'+id);
+  if(card.classList.contains('resolved'))return;
+  card.classList.add('resolved'); card.querySelectorAll('.sms-btn').forEach(b=>b.disabled=true);
+  smsResolved++; document.getElementById('sms-count').textContent=smsResolved;
+  const ok=action===smsAnswers[id];
+  const fb=document.getElementById('sms-fb'); fb.classList.add('show');
+  if(ok){addScore(350);fb.className='feedback show good';fb.innerHTML='<b>✓ 정확한 판단!</b> '+smsExplains[id];}
+  else{addScore(-100);fb.className='feedback show bad';fb.innerHTML='<b>✗ 판단 오류!</b> '+smsExplains[id];}
+  if(smsResolved>=3){setTimeout(()=>{const b=document.getElementById('btn-sms-next');b.disabled=false;b.className='btn btn-blue';b.textContent='▶ 다음 단계로';},800);}
+}
+
+// Stage 6
+function toggleCheck(el){
+  el.classList.toggle('checked');
+  if(el.classList.contains('checked')){el.querySelector('.check-box').textContent='✓';checksCount++;addScore(100);}
+  else{el.querySelector('.check-box').textContent='';checksCount--;}
+  document.getElementById('check-count').textContent=checksCount;
+  const b=document.getElementById('btn-check-next');
+  if(checksCount>=5){b.disabled=false;b.className='btn btn-green';}
+  else{b.disabled=true;b.className='btn btn-disabled';}
+}
+
+renderProgress();
+</script>
+</body>
+</html>
